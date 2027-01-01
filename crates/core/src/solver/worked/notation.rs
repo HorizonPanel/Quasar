@@ -4,6 +4,7 @@ pub enum Math {
     Text(String),
     Row(Vec<Math>),
     Cases(Vec<Math>),
+    Sections(Vec<(&'static str, Math)>),
     Matrix(Vec<Vec<Math>>),
     Group(Box<Math>),
     Root(Box<Math>),
@@ -237,6 +238,17 @@ impl Math {
                     .collect::<Vec<_>>()
                     .join(", ")
             ),
+            Sections(parts) => parts
+                .iter()
+                .map(|(key, m)| {
+                    let body = match m {
+                        Cases(rows) => rows.iter().map(Self::plain).collect::<Vec<_>>().join("\n"),
+                        _ => m.plain(),
+                    };
+                    format!("{}\n{body}", crate::i18n::tr(key))
+                })
+                .collect::<Vec<_>>()
+                .join("\n"),
             Cases(v) => v.iter().map(Self::plain).collect::<Vec<_>>().join("; "),
             Text(s) => s.clone(),
             Row(v) => v.iter().map(Self::plain).collect(),
@@ -250,6 +262,9 @@ impl Math {
     pub fn tex(&self) -> String {
         match self {
             Matrix(rows) => format!("\\begin{{pmatrix}}{}\\end{{pmatrix}}", rows.iter().map(|r| r.iter().map(Self::tex).collect::<Vec<_>>().join(" & ")).collect::<Vec<_>>().join(" \\\\ ")),
+            Sections(parts) => {
+                format!("\\begin{{aligned}}{}\\end{{aligned}}", parts.iter().map(|(key, m)| format!("\\text{{{}}} & {}", escape(crate::i18n::tr(key)), m.tex())).collect::<Vec<_>>().join(" \\\\ "))
+            }
             Cases(v) => format!("\\begin{{cases}}{}\\end{{cases}}", v.iter().map(Self::tex).collect::<Vec<_>>().join(" \\\\ ")),
             Text(s) => match s.as_str() {
                 "lim" | "sin" | "cos" | "tan" | "exp" | "ln" | "log" | "sinh" | "cosh" | "tanh" => format!("\\{s} "),

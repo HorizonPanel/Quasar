@@ -28,7 +28,7 @@ checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 
 [[package]]
 name = "horizon-compose"
-version = "0.17.0"
+version = "0.18.0"
 dependencies = [
  "horizon-motion",
  "horizon-shapes",
@@ -39,7 +39,7 @@ dependencies = [
 
 [[package]]
 name = "horizon-core"
-version = "0.17.0"
+version = "0.18.0"
 dependencies = [
  "horizon-shapes",
  "num-bigint",
@@ -51,11 +51,11 @@ dependencies = [
 
 [[package]]
 name = "horizon-motion"
-version = "0.17.0"
+version = "0.18.0"
 
 [[package]]
 name = "horizon-platform"
-version = "0.17.0"
+version = "0.18.0"
 dependencies = [
  "horizon-core",
  "windows",
@@ -65,14 +65,14 @@ dependencies = [
 
 [[package]]
 name = "horizon-shapes"
-version = "0.17.0"
+version = "0.18.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "horizon-widgets"
-version = "0.17.0"
+version = "0.18.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -160,7 +160,7 @@ dependencies = [
 
 [[package]]
 name = "quasar"
-version = "0.17.0"
+version = "0.18.0"
 dependencies = [
  "horizon-compose",
  "horizon-core",

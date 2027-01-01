@@ -1203,3 +1203,12 @@ Start an app that supports Horizon Widgets API = Uruchom aplikację obsługując
 Allow this session = Zezwól na tę sesję
 Decline = Odrzuć
 Allow only apps you trust. Pressing a widget button sends your input to this process. = Zezwalaj tylko zaufanym aplikacjom. Po naciśnięciu przycisku widżetu ten proces otrzyma wpisany tekst.
+
+Initial conditions = Warunki początkowe
+Boundary conditions = Warunki brzegowe
+Integration interval = Przedział całkowania
+Independent variable = Zmienna niezależna
+Parameters = Parametry
+Method = Metoda rozwiązania
+Shooting method = Metoda strzałów
+Initial guess = Przybliżenie początkowe

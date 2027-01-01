@@ -3,6 +3,7 @@ use horizon_core::solver::worked::notation::Math;
 enum Ink {
     Label(String, f32),
     Line(f32, f32),
+    Heading(&'static str),
 }
 #[derive(Default)]
 struct Layout {
@@ -40,12 +41,34 @@ impl Layout {
                 };
                 return Self::label(ui, name, size);
             }
+            Math::Sections(parts) => {
+                let mut top = 0.;
+                for row in section_rows(ui, parts, size, f32::INFINITY) {
+                    let y = top + row.up;
+                    top += row.h() + 4.;
+                    r.insert(row, 0., y);
+                }
+            }
             Math::Cases(items) => {
                 let rows: Vec<_> = items.iter().map(|m| Self::build(ui, m, size)).collect();
-                let h = rows.iter().map(|r| r.h() + 4.).sum::<f32>();
+                let h = rows.iter().map(|r| r.h() + 4.).sum::<f32>() - 4.;
                 let mut top = -h / 2.;
-                r.insert(Self::label(ui, "{", h * 0.84), 0., 0.);
-                let x = r.w;
+                // Draw both halves relative to the measured rows, independent of font bearings.
+                let half = h / 2.;
+                let w = (half / 3.).min(size * 0.5);
+                for sign in [-1., 1.] {
+                    let mut prev = (0., 0.);
+                    for i in 1..=12 {
+                        let angle = std::f32::consts::FRAC_PI_2 * i as f32 / 12.;
+                        let next = (w * angle.sin(), sign * w * (1. - angle.cos()));
+                        for (x, y, dir) in [(0., 0., 1.), (2. * w, sign * half, -1.)] {
+                            r.line(x + dir * prev.0, y + dir * prev.1, dir * (next.0 - prev.0), dir * (next.1 - prev.1));
+                        }
+                        prev = next;
+                    }
+                    r.line(w, sign * w, 0., sign * (half - 2. * w));
+                }
+                let x = 2. * w + 9.;
                 let equal = items
                     .iter()
                     .map(|m| match m {
@@ -172,13 +195,31 @@ impl Layout {
         for (u, v, ink) in &self.ink {
             let (x, y) = (x + u, top + self.up + v);
             match ink {
+                Ink::Heading(s) => ui.text(s, rect(x, y - 10., ui.p.measure(s, 13., 600) + 4., 20.), 13., 600, ui.c.accent),
                 Ink::Label(s, size) => ui.text(s, rect(x, y - size, *size * 2. + ui.p.measure(s, *size, 400), size * 2.), *size, 400, color),
                 Ink::Line(w, h) => ui.p.segments(rect(x, y, 1., 1.), &[[(0., 0.), (*w as f64, *h as f64)]], 1.3, color, LineStyle::Solid),
             }
         }
     }
 }
+fn section_rows(ui: &Ui, parts: &[(&'static str, Math)], size: f32, width: f32) -> Vec<Layout> {
+    let mut rows = vec![];
+    for (key, body) in parts {
+        let title = tr(key);
+        rows.push(Layout { w: ui.p.measure(title, 13., 600), up: if rows.is_empty() { 9. } else { 16. }, down: 9., ink: vec![(0., 0., Ink::Heading(title))] });
+        rows.extend(wrap(ui, body, size, width));
+    }
+    rows
+}
 fn wrap(ui: &Ui, m: &Math, size: f32, width: f32) -> Vec<Layout> {
+    if let Math::Sections(parts) = m {
+        return section_rows(ui, parts, size, width);
+    }
+    if let Math::Row(items) = m {
+        if let [Math::Sections(parts)] = items.as_slice() {
+            return section_rows(ui, parts, size, width);
+        }
+    }
     let Math::Row(items) = m else { return vec![Layout::build(ui, m, size)] };
     let mut rows = vec![];
     let mut r = Layout::default();

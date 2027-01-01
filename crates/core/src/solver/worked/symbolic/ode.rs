@@ -57,7 +57,9 @@ fn parts(s: &str) -> Option<Vec<&str>> {
     }
     Some(result)
 }
-fn parse(src: &str, params: &str) -> Option<Problem> {
+use crate::solver::worked::notation::Math;
+
+fn parse(src: &str, params: &str) -> Option<(Problem, Math)> {
     let clean = src.replace("\r\n", "\n").replace([' ', '\t'], "").replace(['\n', '\r'], ";");
     let force_exact = clean.starts_with("exact(");
     let inner = clean.strip_prefix("numeric(").or_else(|| clean.strip_prefix("exact("));
@@ -215,7 +217,7 @@ fn parse(src: &str, params: &str) -> Option<Problem> {
         free |= f.variables;
         Term::parse(&f, &values)
     };
-    for (l, r) in equations {
+    for &(l, r) in &equations {
         rows.push(bin('-', read(l)?, read(r)?))
     }
     free &= !mask;
@@ -236,7 +238,7 @@ fn parse(src: &str, params: &str) -> Option<Problem> {
         return None;
     }
     let mut points = BTreeMap::<Q, BTreeMap<Jet, Q>>::new();
-    for (jet, arg, r) in conditions {
+    for &(jet, arg, r) in &conditions {
         let point = query::rational_value(arg, &params)?;
         if jet.1 >= *order.get(&jet.0)? || points.entry(point).or_default().insert(jet, query::rational_value(r, &params)?).is_some() {
             return None;
@@ -275,6 +277,7 @@ fn parse(src: &str, params: &str) -> Option<Problem> {
     if (force_numeric || (target.is_some() && method != "auto") || guess.is_some() || shoot.is_some()) && !matches!(method, "rk4" | "midpoint" | "heun" | "dp54") {
         return None;
     }
+    let explicit_shoot = shoot;
     let shoot = shoot.unwrap_or("newton");
     if !matches!(shoot, "newton" | "secant" | "bisect") || shoot != "newton" && boundary.len() != 1 {
         return None;
@@ -288,13 +291,42 @@ fn parse(src: &str, params: &str) -> Option<Problem> {
             return None;
         }
     }
-    Some(Problem { x, order, names, rows, origin, initial, end, boundary, guesses, method: method.into(), shoot: shoot.into() })
+    // Keep the user's equations before replacement of derivatives by internal variables.
+    let mut system: Vec<_> = equations.iter().map(|(l, r)| Math::read(format!("{l} = {r}"))).collect();
+    let mut sections = vec![if system.len() == 1 { ("Equation", system.pop()?) } else { ("Differential equations", Math::Cases(system)) }];
+    if !conditions.is_empty() {
+        let data = conditions.iter().map(|&(jet, arg, r)| format!("{}({arg}) = {r}", label(jet))).collect::<Vec<_>>().join(",  ");
+        sections.push((if boundary.is_empty() { "Initial conditions" } else { "Boundary conditions" }, Math::read(data)));
+    }
+    if let Some(b) = &end {
+        let range = if b > &origin { format!("{x} ∈ [{origin}, {b}]") } else { format!("{x} = {origin} → {b}") };
+        sections.push(("Integration interval", Math::read(range)));
+    } else if explicit.is_some() {
+        sections.push(("Independent variable", Math::read(x.clone())));
+    }
+    let bindings = parameters.iter().filter(|s| !s.is_empty()).copied().collect::<Vec<_>>();
+    if !bindings.is_empty() {
+        sections.push(("Parameters", Math::read(bindings.join(", "))));
+    }
+    if method != "auto" {
+        sections.push(("Method", Math::Text(method.to_owned())));
+    }
+    if let Some(s) = explicit_shoot {
+        sections.push(("Shooting method", Math::Text(s.to_owned())));
+    }
+    if let Some(g) = guess {
+        sections.push(("Initial guess", Math::read(g.into())));
+    }
+    Some((Problem { x, order, names, rows, origin, initial, end, boundary, guesses, method: method.into(), shoot: shoot.into() }, Math::Sections(sections)))
 }
 pub(super) fn solve(out: &mut Report, src: &str, params: &str) {
-    let Some(p) = parse(src, params) else {
+    let Some((p, statement)) = parse(src, params) else {
         out.finish(Status::Invalid, "Check derivatives and initial data", "");
         return;
     };
+    if let Some(first) = out.steps.first_mut().filter(|s| s.rule == "Original problem") {
+        first.after = statement;
+    }
     out.domain = Domain::Real;
     if !params.is_empty() {
         out.step("Substitute parameters", params)

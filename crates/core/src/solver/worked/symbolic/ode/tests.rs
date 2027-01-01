@@ -405,3 +405,28 @@ fn adaptive_accuracy_and_domain() {
     let r = query::solve(["y'=y;y(0)=1;method=dp54", "", "", "", ""], Domain::Auto, None, Arc::new(AtomicBool::new(true)));
     assert!(r.ode.is_none() && r.status != Status::Complete);
 }
+
+#[test]
+fn ode_statement_sections() {
+    let report = run("x'=10*(y-x);y'=x*(28-z)-y;z'=x*y-8*z/3;x(0)=1;y(0)=1;z(0)=1;to=20");
+    let Math::Sections(parts) = &report.steps[0].after else { panic!("missing structured ODE") };
+    assert!(matches!(&parts[0].1, Math::Cases(rows) if rows.len()==3));
+    assert_eq!(parts[1].0, "Initial conditions");
+    assert_eq!(parts[1].1.plain(), "x(0) = 1, y(0) = 1, z(0) = 1");
+    assert_eq!(parts[2].1.plain(), "t ∈ [0, 20]");
+    assert!(parts.iter().all(|(key, _)| crate::i18n::known(key)));
+    let tex = report.steps[0].formula().tex();
+    assert!(tex.contains("\\begin{cases}") && tex.split_whitespace().collect::<String>().contains("\\in[0,20]") && !tex.contains("to="));
+    crate::solver::worked::tests::validate_tex(&report.copy(true));
+    for (input, expected) in [
+        ("y''=0;y(0)=0;y(2)=1", vec![("Boundary conditions", "y(0) = 0, y(2) = 1"), ("Integration interval", "x ∈ [0, 2]")]),
+        ("y'=a*y;y(2)=1;a=2;to=-1;method=rk4", vec![("Integration interval", "x = 2 → -1"), ("Parameters", "a=2"), ("Method", "rk4")]),
+        ("system(u'=v,v'=-u);u(0)=2;v(0)=3", vec![("Initial conditions", "u(0) = 2, v(0) = 3")]),
+    ] {
+        let r = run(input);
+        let Math::Sections(parts) = &r.steps[0].after else { panic!("{input}") };
+        for (key, value) in expected {
+            assert!(parts.iter().any(|(title, body)| *title == key && body.plain() == value), "{parts:?}");
+        }
+    }
+}

@@ -1203,3 +1203,12 @@ Start an app that supports Horizon Widgets API = Запустите прилож
 Allow this session = Разрешить на сеанс
 Decline = Отклонить
 Allow only apps you trust. Pressing a widget button sends your input to this process. = Разрешайте доступ только знакомым приложениям. При нажатии кнопки виджета этот процесс получит введённый текст.
+
+Initial conditions = Начальные условия
+Boundary conditions = Краевые условия
+Integration interval = Интервал интегрирования
+Independent variable = Независимая переменная
+Parameters = Параметры
+Method = Метод решения
+Shooting method = Метод пристрелки
+Initial guess = Начальное приближение

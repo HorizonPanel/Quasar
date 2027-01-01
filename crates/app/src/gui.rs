@@ -319,3 +319,27 @@ mod tests {
         Ok(())
     }
 }
+
+#[test]
+fn ode_statement_snapshot() -> Result<()> {
+    let Some(dir) = std::env::var_os("QUASAR_SNAPSHOTS") else { return Ok(()) };
+    let _queue = queue()?;
+    let g = Gfx::new()?;
+    horizon_core::i18n::set_language(horizon_core::config::Lang::Ru);
+    let mut a = App::new(Some("x'=10*(y-x);y'=x*(28-z)-y;z'=x*y-8*z/3;x(0)=1;y(0)=1;z(0)=1;to=20"));
+    if !a.st.pal.dark {
+        a.theme();
+    }
+    let start = std::time::Instant::now();
+    while a.st.tools.solving() {
+        a.tick();
+        assert!(start.elapsed().as_secs() < 10);
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    for (w, h, scale) in [(720, 900, 1.), (700, 1230, 1.5)] {
+        let bgra = g.offscreen(w, h, scale, |p| a.draw(p))?;
+        horizon_platform::image::save_png(&std::path::PathBuf::from(&dir).join(format!("lorenz-{w}.png")), &horizon_platform::image::Pixels { w, h, bgra })?;
+        a.theme();
+    }
+    Ok(())
+}
