@@ -1,0 +1,16 @@
+[package]
+name = "horizon-core"
+description = "Math engine, graphing and editing for Quasar"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+horizon-shapes.workspace = true
+num-bigint = "0.4"
+num-complex = "0.4"
+num-rational = "0.4"
+num-traits = "0.2"
+serde.workspace = true

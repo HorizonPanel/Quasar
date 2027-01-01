@@ -1,0 +1,14 @@
+[package]
+name = "horizon-platform"
+description = "Quasar Windows integration"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+horizon-core.workspace = true
+windows.workspace = true
+windows-core.workspace = true
+windows-collections.workspace = true

@@ -1,0 +1,18 @@
+[package]
+name = "horizon-widgets"
+description = "Local widget protocol, Rust client and Windows host for Horizon"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+# External providers should not need Horizon's graphics and media bindings.
+windows = { version = "=0.62.2", features = [
+    "Win32_Foundation", "Win32_Security", "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Pipes",
+    "Win32_System_Threading",
+] }
