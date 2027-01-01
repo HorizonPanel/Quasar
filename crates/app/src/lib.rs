@@ -6,6 +6,7 @@ mod ui;
 mod views;
 
 mod gui;
+mod manifest;
 #[cfg(feature = "horizon")]
 mod provider;
 
@@ -121,14 +122,18 @@ fn start(pipe: String, hidden: bool) -> io::Result<()> {
 fn entry() -> io::Result<()> {
     set_language(Lang::Ru);
     let mut args = std::env::args().skip(1);
+    let mut registration = None;
+    let mut exe = None;
     let mut pipe = None;
     let mut connect = false;
     let mut hidden = false;
     let mut source = None;
     let mut json = false;
-    let bad = || io::Error::new(io::ErrorKind::InvalidInput, "quasar [--horizon | --widget-only] [--pipe PATH] | --solve QUERY [--json]");
+    let bad = || io::Error::new(io::ErrorKind::InvalidInput, "quasar [--horizon | --widget-only] [--pipe PATH] | --solve QUERY [--json] | --register-horizon [--exe PATH] | --unregister-horizon");
     while let Some(key) = args.next() {
         match key.as_str() {
+            "--register-horizon" | "--unregister-horizon" if registration.is_none() => registration = Some(key == "--register-horizon"),
+            "--exe" if exe.is_none() => exe = Some(args.next().ok_or_else(bad)?),
             "--horizon" => connect = true,
             "--widget-only" => hidden = true,
             "--pipe" => pipe = Some(args.next().ok_or_else(bad)?),
@@ -137,6 +142,27 @@ fn entry() -> io::Result<()> {
             "--help" | "-h" => return writeln!(io::stdout(), "{}", bad()),
             _ => return Err(bad()),
         }
+    }
+    if let Some(register) = registration {
+        if hidden || connect || pipe.is_some() || source.is_some() || json || (!register && exe.is_some()) {
+            return Err(bad());
+        }
+        let path = if register {
+            #[cfg(feature = "horizon")]
+            {
+                manifest::register(exe)?
+            }
+            #[cfg(not(feature = "horizon"))]
+            {
+                return Err(io::Error::new(io::ErrorKind::Unsupported, "Quasar built without Horizon support"));
+            }
+        } else {
+            manifest::unregister()?
+        };
+        return writeln!(io::stdout(), "{}", path.display());
+    }
+    if exe.is_some() {
+        return Err(bad());
     }
     if let Some(q) = source {
         if hidden || connect || pipe.is_some() {
