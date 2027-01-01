@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="512" height="512">
+  <title>Quasar</title>
+  <defs>
+    <linearGradient id="space" x2=".75" y2="1">
+      <stop stop-color="#213264"/><stop offset=".48" stop-color="#101439"/><stop offset="1" stop-color="#160c35"/>
+    </linearGradient>
+    <radialGradient id="core">
+      <stop stop-color="#edfaff"/><stop offset=".15" stop-color="#82dfff"/><stop offset=".34" stop-color="#416fff" stop-opacity=".85"/><stop offset="1" stop-color="#5a35ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ring" x1=".1" y1=".1" x2=".82" y2=".95">
+      <stop stop-color="#b2ffff"/><stop offset=".24" stop-color="#40d9ff"/><stop offset=".56" stop-color="#5663ff"/><stop offset=".8" stop-color="#9d61ff"/><stop offset="1" stop-color="#ff88df"/>
+    </linearGradient>
+    <linearGradient id="jet" x1="0" x2=".97" y1="0" y2=".86">
+      <stop stop-color="white"/><stop offset=".43" stop-color="#9befff"/><stop offset=".75" stop-color="#a595ff"/><stop offset="1" stop-color="#ff9be4"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="248" height="248" rx="57" fill="url(#space)" stroke="#6672c3" stroke-width="2"/>
+  <circle cx="121" cy="120" r="115" fill="url(#core)"/>
+  <circle cx="121" cy="120" r="73" fill="none" stroke="url(#ring)" stroke-width="29"/>
+  <path d="M37 145C20 82 75 13 147 36C98 28 40 65 37 145Z" fill="#edffff" opacity=".8"/>
+  <path d="M121 77C126 110 131 115 164 120C131 125 126 130 121 163C116 130 111 125 78 120C111 115 116 110 121 77Z" fill="white"/>
+  <path d="M131 144Q163 144 194 176L227 219Q178 223 160 194Z" fill="#110e36"/>
+  <path d="M132 145C171 142 184 174 229 214C174 218 159 181 132 145Z" fill="url(#jet)"/>
+</svg>
