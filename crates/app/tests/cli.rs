@@ -38,7 +38,12 @@ fn extension_commands_are_explicit_and_isolated() {
     let file = dir.join("extensions/quasar.json");
     std::fs::create_dir(&dir).unwrap();
     let run = |args: &[&str]| quasar().env("HORIZON_HOME", &dir).args(args).output().unwrap();
+    let output = run(&["--version"]);
+    assert!(output.status.success());
+    assert_eq!(String::from_utf8(output.stdout).unwrap().trim(), concat!("Quasar ", env!("CARGO_PKG_VERSION")));
+    assert!(!file.exists());
     for args in [
+        &["--register-horizon", "--version"][..],
         &["--exe", "file.exe"][..],
         &["--register-horizon", "--unregister-horizon"],
         &["--register-horizon", "--horizon"],
@@ -61,7 +66,7 @@ fn extension_commands_are_explicit_and_isolated() {
         let v: serde_json::Value = serde_json::from_slice(&data).unwrap();
         assert_eq!(
             v,
-            serde_json::json!({"schema":1,"id":"quasar","name":"Quasar","version":env!("CARGO_PKG_VERSION"),"icon":"∑","api":1,"executable":env!("CARGO_BIN_EXE_quasar"),"args":["--widget-only"],"widgets":[{"id":"horizon.solver","title":"Quasar","actions":["open","solve"]}]})
+            serde_json::json!({"schema":1,"id":"quasar","name":"Quasar","version":env!("CARGO_PKG_VERSION"),"icon":"∑","api":1,"executable":env!("CARGO_BIN_EXE_quasar"),"args":["--widget-only"],"updates":{"provider":"github","repository":"HorizonPanel/Quasar","asset":"quasar.exe","channel":"stable"},"widgets":[{"id":"horizon.solver","title":"Quasar","actions":["open","solve"]}]})
         );
         assert!(run(&["--register-horizon"]).status.success());
         assert_eq!(read(), data);

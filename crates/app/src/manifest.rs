@@ -82,6 +82,7 @@ mod install {
         let data = serde_json::to_vec_pretty(&serde_json::json!({
             "schema":1,"id":"quasar","name":"Quasar","version":version(path)?,"icon":"∑",
             "api":1,"executable":path,"args":["--widget-only"],
+            "updates":{"provider":"github","repository":"HorizonPanel/Quasar","asset":"quasar.exe","channel":"stable"},
             "widgets":[{"id":"horizon.solver","title":"Quasar","actions":["open","solve"]}]
         }))?;
         let dest = destination()?;

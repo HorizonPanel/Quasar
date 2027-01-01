@@ -121,6 +121,9 @@ fn start(pipe: String, hidden: bool) -> io::Result<()> {
 }
 fn entry() -> io::Result<()> {
     set_language(Lang::Ru);
+    if std::env::args_os().skip(1).eq(["--version"]) {
+        return writeln!(io::stdout(), "Quasar {}", env!("CARGO_PKG_VERSION"));
+    }
     let mut args = std::env::args().skip(1);
     let mut registration = None;
     let mut exe = None;
@@ -129,7 +132,9 @@ fn entry() -> io::Result<()> {
     let mut hidden = false;
     let mut source = None;
     let mut json = false;
-    let bad = || io::Error::new(io::ErrorKind::InvalidInput, "quasar [--horizon | --widget-only] [--pipe PATH] | --solve QUERY [--json] | --register-horizon [--exe PATH] | --unregister-horizon");
+    let bad = || {
+        io::Error::new(io::ErrorKind::InvalidInput, "quasar [--horizon | --widget-only] [--pipe PATH] | --solve QUERY [--json] | --register-horizon [--exe PATH] | --unregister-horizon | --version")
+    };
     while let Some(key) = args.next() {
         match key.as_str() {
             "--register-horizon" | "--unregister-horizon" if registration.is_none() => registration = Some(key == "--register-horizon"),

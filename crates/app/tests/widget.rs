@@ -29,7 +29,7 @@ fn wait_for(host: &Host, predicate: impl Fn(&Entry) -> bool) -> Entry {
 fn separate_process_solves_and_reconnects_without_inheriting_consent() -> io::Result<()> {
     let pipe = format!(r"\\.\pipe\Horizon.Solver.Test.{}", std::process::id());
     let host = Host::start_at(&pipe)?;
-    let child = Solver(Command::new(env!("CARGO_BIN_EXE_quasar")).args(["--widget-only", "--pipe", &pipe]).creation_flags(0x08000000).spawn()?);
+    let mut child = Solver(Command::new(env!("CARGO_BIN_EXE_quasar")).args(["--widget-only", "--pipe", &pipe]).creation_flags(0x08000000).spawn()?);
     let initial = wait_for(&host, |e| e.pid == child.0.id());
     let key = initial.key;
     assert!(!initial.approved);
@@ -65,5 +65,11 @@ fn separate_process_solves_and_reconnects_without_inheriting_consent() -> io::Re
     assert_ne!(again.key, key);
     assert!(!next.send(key, "solve", "2+2"));
     assert!(next.reject(again.key));
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while child.0.try_wait()?.is_none() {
+        assert!(Instant::now() < deadline, "hidden provider did not stop on reject");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(child.0.wait()?.success());
     Ok(())
 }
