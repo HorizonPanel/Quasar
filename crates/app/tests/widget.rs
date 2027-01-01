@@ -36,6 +36,7 @@ fn separate_process_solves_and_reconnects_without_inheriting_consent() -> io::Re
     assert!(!host.send(key, "solve", "2+2"));
     assert!(host.approve(key));
     assert_eq!(host.snapshot()[0].widget.id, "horizon.solver");
+    assert_eq!(host.snapshot()[0].widget.format, horizon_widgets::Format::Math);
     assert!(host.send(key, "solve", "x^2=49"));
     let answer = wait_for(&host, |e| e.widget.value.contains("-7") && e.widget.value.contains(", 7"));
     assert!(answer.widget.body.contains("49"));
@@ -43,6 +44,17 @@ fn separate_process_solves_and_reconnects_without_inheriting_consent() -> io::Re
         let dir = std::path::PathBuf::from(dir);
         std::fs::create_dir_all(&dir)?;
         std::fs::write(dir.join("solver-widget.json"), serde_json::to_vec(&answer.widget)?)?;
+    }
+    for (name, query, expected) in [("ode", "y′+y′′=e^x", "C_1"), ("integral", "∫(sin(x),x,0,π)", "2"), ("sum", "∑(i^2,i,1,10)", "385")] {
+        assert!(host.send(key, "solve", query));
+        let solved = wait_for(&host, |e| (if name == "ode" { e.widget.value.contains(expected) } else { e.widget.value == expected }) && e.widget.body.contains("1. "));
+        if name == "ode" {
+            assert!(solved.widget.body.starts_with("1. "));
+            assert!(!solved.widget.body.contains("\\begin"));
+        }
+        if let Some(dir) = std::env::var_os("HORIZON_WIDGET_SNAPSHOTS") {
+            std::fs::write(std::path::PathBuf::from(dir).join(format!("quasar-{name}.json")), serde_json::to_vec(&solved.widget)?)?;
+        }
     }
     assert!(host.send(key, "solve", "lim(sin(x)/x,x,0)"));
     wait_for(&host, |e| e.widget.value == "1");

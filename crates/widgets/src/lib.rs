@@ -12,11 +12,27 @@ pub const VERSION: u32 = 1;
 pub const MAX_FRAME: usize = 65536;
 pub const MAX_INPUT: usize = 4096;
 
+/// Presentation only. No provider identity or additional permissions.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Format {
+    #[default]
+    Text,
+    Math,
+}
+impl Format {
+    fn is_text(&self) -> bool {
+        *self == Self::Text
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Widget {
     pub id: String,
     pub title: String,
+    #[serde(default, skip_serializing_if = "Format::is_text")]
+    pub format: Format,
     #[serde(default)]
     pub value: String,
     #[serde(default)]

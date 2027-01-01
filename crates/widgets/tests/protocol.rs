@@ -61,3 +61,17 @@ fn validate_boundaries_before_serialization() {
         assert!(bad.validate().is_err());
     }
 }
+
+#[test]
+fn presentation_is_opt_in() {
+    use horizon_widgets::Format;
+    let mut widget = Widget { id: "demo".into(), title: "Demo".into(), ..Default::default() };
+    assert!(serde_json::to_value(&widget).unwrap().get("format").is_none());
+    widget.format = Format::Math;
+    let request = ClientMessage::Register { version: VERSION, widget };
+    let frame = encode(&request).unwrap();
+    assert_eq!(decode_client(&frame).unwrap(), request);
+    let s = String::from_utf8(frame).unwrap();
+    assert!(s.contains(r#""format":"math""#));
+    assert!(decode_client(s.replace("math", "html").as_bytes()).is_err());
+}
